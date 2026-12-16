@@ -17,8 +17,11 @@
 define('NBU_KEY_RATES_URL', 'https://bank.gov.ua/NBUStatService/v1/statdirectory/key');
 
 /**
- * UA: Довідник трьох показників потоку НБУ `statdirectory/key`.
- * EN: Indicator metadata for the 3 rates returned in the NBU key-rates feed.
+ * UA: Довідник трьох показників потоку НБУ `statdirectory/key`, які утворюють коридор процентних ставок НБУ:
+ *     - KEY_PolicyRate: основний монетарний індикатор (орієнтир вартості грошей в економіці).
+ *     - KEY_RateOvernightLoans: верхня межа коридору (кредити овернайт НБУ для банків).
+ *     - KEY_RateOvernightCD: нижня межа коридору (депозитні сертифікати овернайт НБУ).
+ * EN: Indicator metadata for the 3 NBU standing-facility / policy-rate corridor indicators.
  *
  * @return array
  */
@@ -27,15 +30,21 @@ function nbu_key_indicators()
     return array(
         'KEY_PolicyRate' => array(
             'name_ua' => 'Облікова ставка Національного банку України',
-            'name_en' => 'NBU key policy rate'
+            'name_en' => 'NBU key policy rate',
+            'role_ua' => 'Основний монетарний орієнтир (переглядається Правлінням НБУ 8 разів на рік)',
+            'role_en' => 'Main monetary policy benchmark (reviewed by NBU Board 8 times per year)'
         ),
         'KEY_RateOvernightLoans' => array(
             'name_ua' => 'Процентна ставка за кредитами овернайт',
-            'name_en' => 'Overnight loans rate'
+            'name_en' => 'Overnight loans rate',
+            'role_ua' => 'Верхня межа коридору ставок (вартість залучення ліквідності банками в НБУ на 1 ніч)',
+            'role_en' => 'Corridor ceiling (overnight liquidity borrowing rate from NBU)'
         ),
         'KEY_RateOvernightCD' => array(
             'name_ua' => 'Процентна ставка за депозитними сертифікатами овернайт',
-            'name_en' => 'Overnight deposit certificates rate'
+            'name_en' => 'Overnight deposit certificates rate',
+            'role_ua' => 'Нижня межа коридору ставок (дохідність розміщення вільної ліквідності банків у НБУ на 1 ніч)',
+            'role_en' => 'Corridor floor (overnight excess liquidity placement rate at NBU)'
         )
     );
 }
