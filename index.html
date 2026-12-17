@@ -1,0 +1,139 @@
+<!-- Copyright (c) 2026 Ivan Dmytrenko (https://github.com/dmitrenkoivan/nbu-key-rates-php) | SPDX-License-Identifier: Apache-2.0 -->
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NBU Key Rates Explorer / Ключові ставки НБУ</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #0f172a; }
+    h1 { font-size: 1.3rem; margin-bottom: .25rem; }
+    .sub { color: #475569; font-size: .9rem; margin-bottom: 1rem; }
+    fieldset { border: 1px solid #cbd5e1; border-radius: 8px; padding: .8rem 1rem; margin-bottom: 1rem; }
+    legend { font-weight: 600; font-size: .9rem; }
+    label { margin-right: 1rem; font-size: .92rem; display: inline-block; }
+    input[type=date] { padding: .35rem .5rem; border: 1px solid #cbd5e1; border-radius: 6px; }
+    button { padding: .5rem 1rem; background: #0f172a; color: #fff; border: 0; border-radius: 6px; cursor: pointer; margin-right: .4rem; }
+    button.secondary { background: #475569; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; margin-top: 1rem; }
+    th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    #status { margin-top: .8rem; font-size: .9rem; color: #475569; }
+    .err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>NBU Key Rates Explorer / Ключові ставки НБУ</h1>
+  <div class="sub">Source / Джерело: bank.gov.ua (NBUStatService &laquo;key&raquo;). No data stored / Дані не зберігаються.</div>
+
+  <fieldset>
+    <legend>Period / Період</legend>
+    <label><input type="radio" name="mode" value="single" checked onchange="toggleMode()"> Single date / Одна дата</label>
+    <label><input type="radio" name="mode" value="range" onchange="toggleMode()"> Range / Діапазон</label>
+    <div style="margin-top:.6rem">
+      <label>From / З: <input type="date" id="dFrom"></label>
+      <label id="toWrap" style="display:none">To / По: <input type="date" id="dTo"></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Indicators / Показники</legend>
+    <label><input type="checkbox" class="ind" value="KEY_PolicyRate" checked> Облікова ставка / Key policy rate</label>
+    <label><input type="checkbox" class="ind" value="KEY_RateOvernightLoans" checked> Кредити овернайт / Overnight loans</label>
+    <label><input type="checkbox" class="ind" value="KEY_RateOvernightCD" checked> Депозитні сертифікати овернайт / Overnight CDs</label>
+  </fieldset>
+
+  <button onclick="load()">Show / Показати</button>
+  <button class="secondary" onclick="setLastDays(30)">Last 30 days / 30 днів</button>
+  <button class="secondary" onclick="setLastDays(365)">Last year / Рік</button>
+
+  <div id="status"></div>
+  <table id="tbl" style="display:none">
+    <thead id="thead"></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <script>
+    var NBU_URL = "https://bank.gov.ua/NBUStatService/v1/statdirectory/key";
+    var NAMES = {
+      KEY_PolicyRate: "Облікова ставка НБУ",
+      KEY_RateOvernightLoans: "Ставка за кредитами овернайт",
+      KEY_RateOvernightCD: "Ставка за депозитними сертифікатами овернайт"
+    };
+
+    function ymd(d) { return d.toISOString().slice(0, 10).replace(/-/g, ""); }
+    function iso(s) { return s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8); }
+
+    function toggleMode() {
+      var range = document.querySelector("input[name=mode]:checked").value === "range";
+      document.getElementById("toWrap").style.display = range ? "inline-block" : "none";
+    }
+
+    function setLastDays(n) {
+      var to = new Date(), from = new Date(Date.now() - n * 86400000);
+      document.querySelector("input[name=mode][value=range]").checked = true;
+      toggleMode();
+      document.getElementById("dFrom").value = from.toISOString().slice(0, 10);
+      document.getElementById("dTo").value = to.toISOString().slice(0, 10);
+      load();
+    }
+
+    function setStatus(msg, isErr) {
+      var el = document.getElementById("status");
+      el.textContent = msg;
+      el.className = isErr ? "err" : "";
+    }
+
+    async function load() {
+      var mode = document.querySelector("input[name=mode]:checked").value;
+      var from = document.getElementById("dFrom").value;
+      var to = mode === "range" ? document.getElementById("dTo").value : from;
+      var ids = Array.prototype.slice.call(document.querySelectorAll(".ind:checked")).map(function (c) { return c.value; });
+
+      if (!from || !to) return setStatus("Select date(s) / Оберіть дату(и)", true);
+      if (from > to) return setStatus("'From' must not be after 'To' / Початок не може бути пізніше кінця", true);
+      if (!ids.length) return setStatus("Select at least one indicator / Оберіть хоча б один показник", true);
+
+      setStatus("Loading... / Завантаження...");
+      try {
+        var url = NBU_URL + "?start=" + from.replace(/-/g, "") + "&end=" + to.replace(/-/g, "") + "&json";
+        var res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        var data = await res.json();
+        render(data, ids);
+      } catch (e) {
+        setStatus("Error / Помилка: " + e.message, true);
+      }
+    }
+
+    function render(data, ids) {
+      var byDate = {};
+      data.forEach(function (r) {
+        if (ids.indexOf(r.id_api) < 0 || !r.dt) return;
+        (byDate[r.dt] = byDate[r.dt] || {})[r.id_api] = r.value;
+      });
+      var dates = Object.keys(byDate).sort();
+      if (!dates.length) {
+        document.getElementById("tbl").style.display = "none";
+        return setStatus("No data for the selected period / Немає даних за вибраний період", true);
+      }
+
+      document.getElementById("thead").innerHTML =
+        "<tr><th>Date / Дата</th>" + ids.map(function (id) { return "<th>" + NAMES[id] + "<br><small>" + id + "</small></th>"; }).join("") + "</tr>";
+
+      document.getElementById("tbody").innerHTML = dates.map(function (d) {
+        return "<tr><td>" + iso(d) + "</td>" + ids.map(function (id) {
+          var v = byDate[d][id];
+          return '<td class="num">' + (v === undefined || v === null ? "&mdash;" : Number(v).toFixed(2) + "%") + "</td>";
+        }).join("") + "</tr>";
+      }).join("");
+
+      document.getElementById("tbl").style.display = "table";
+      setStatus(dates.length + " row(s) / рядків: " + dates.length);
+    }
+
+    document.getElementById("dFrom").value = new Date().toISOString().slice(0, 10);
+  </script>
+</body>
+</html>

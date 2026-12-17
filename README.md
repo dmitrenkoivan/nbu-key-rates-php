@@ -58,6 +58,18 @@ php key_rates.php --date=20261215 --json
 php -S localhost:8000 key_rates.php
 ```
 
+### HTML + JS: вибір дати/діапазону та показників
+
+Файл [`index.html`](./index.html) — автономна сторінка (без сервера й залежностей): оберіть **одну дату або діапазон**, відмітьте потрібні **показники** (облікова ставка, кредити овернайт, депозитні сертифікати овернайт) і отримайте таблицю. Є кнопки швидкого вибору «30 днів» та «Рік». Дані завантажуються напряму з `bank.gov.ua` і ніде не зберігаються.
+
+```bash
+# Відкрити в браузері або запустити локально
+php -S localhost:8000
+# потім http://localhost:8000/index.html
+```
+
+*Single date or range + indicator checkboxes → table; `fetch` goes directly to `bank.gov.ua` (if your browser blocks it via CORS, serve the page through any web server or use `key_rates.php?format=json`).*
+
 ### Використання як PHP-бібліотека
 ```php
 <?php
