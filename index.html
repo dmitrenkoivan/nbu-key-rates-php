@@ -61,6 +61,11 @@
       KEY_RateOvernightLoans: "Ставка за кредитами овернайт",
       KEY_RateOvernightCD: "Ставка за депозитними сертифікатами овернайт"
     };
+    var NAMES_EN = {
+      KEY_PolicyRate: "NBU key policy rate",
+      KEY_RateOvernightLoans: "Overnight loans rate",
+      KEY_RateOvernightCD: "Overnight deposit certificates rate"
+    };
 
     function ymd(d) { return d.toISOString().slice(0, 10).replace(/-/g, ""); }
     function iso(s) { return s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8); }
@@ -120,7 +125,7 @@
       }
 
       document.getElementById("thead").innerHTML =
-        "<tr><th>Date / Дата</th>" + ids.map(function (id) { return "<th>" + NAMES[id] + "<br><small>" + id + "</small></th>"; }).join("") + "</tr>";
+        "<tr><th>Date / Дата</th>" + ids.map(function (id) { return "<th>" + NAMES[id] + "<br><small>" + NAMES_EN[id] + "</small><br><small>" + id + "</small></th>"; }).join("") + "</tr>";
 
       document.getElementById("tbody").innerHTML = dates.map(function (d) {
         return "<tr><td>" + iso(d) + "</td>" + ids.map(function (id) {
